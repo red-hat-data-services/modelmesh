@@ -58,8 +58,25 @@ jobs:
 
       - name: Install prerequisites
         id: install-prerequisites
+        env:
+          REDHAT_IT_ROOT_CA: ${{ secrets.REDHAT_IT_ROOT_CA }}
         run: |
           cd ${{ steps.init.outputs.work_dir }}
+
+          # Install Red Hat IT Root CA into system trust store.
+          # Required for HTTPS connections to internal Red Hat services (PNC).
+          # The cert is stored as a GitHub Actions secret to avoid exposing
+          # internal URLs in this public repository.
+          # Java 17 on RHEL/UBI uses the system ca-certificates trust store,
+          # so update-ca-trust propagates to Java automatically.
+          if [ -n "$REDHAT_IT_ROOT_CA" ]; then
+            echo "$REDHAT_IT_ROOT_CA" > /etc/pki/ca-trust/source/anchors/redhat-it-root-ca.pem
+            update-ca-trust
+            echo "-> Red Hat IT Root CA installed"
+          else
+            echo "::warning::REDHAT_IT_ROOT_CA secret not set — PNC connections may fail with SSL errors"
+          fi
+
           # Install system packages needed by the workflow:
           # git (for checkout steps), jq (for parsing PNC output),
           # gettext (provides envsubst for credential substitution)
