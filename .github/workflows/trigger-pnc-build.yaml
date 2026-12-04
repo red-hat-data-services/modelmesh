@@ -62,9 +62,9 @@ jobs:
           cd ${{ steps.init.outputs.work_dir }}
           # Install system packages needed by the workflow:
           # git (for checkout steps), jq (for parsing PNC output),
-          # gettext (provides envsubst for credential substitution),
-          # curl (for downloading yq and bacon.jar)
-          microdnf install -y git jq gettext curl
+          # gettext (provides envsubst for credential substitution)
+          # curl is provided by curl-minimal in the base image
+          microdnf install -y git jq gettext
           os="$(uname -s | tr '[:upper:]' '[:lower:]')"
           arch="$(uname -m | sed 's/x86_64/amd64/')"
           yq_version="v4.44.3"
