@@ -27,8 +27,13 @@ jobs:
     runs-on:
       - self-hosted
       - pnc
+    # NOTE: The original pnc-cli container image from Konflux
+    # (quay.io/redhat-user-workloads/konflux-jbs-pnc-tenant/pnc/pnc-cli) was
+    # deleted when the PNC team offboarded from Konflux. Replaced with the
+    # official UBI 9 OpenJDK 17 image. bacon.jar is now downloaded separately
+    # from Maven Central in a dedicated step below.
     container:
-      image: quay.io/redhat-user-workloads/konflux-jbs-pnc-tenant/pnc/pnc-cli@sha256:604f4cc2ef183f2da8773d9ae2e14541e9795cac4bfc5766ce5f161b22aa70d8
+      image: registry.access.redhat.com/ubi9/openjdk-17@sha256:a4f760661961168493a79b44b4d2047a7a0b29a5cccd89168cfb469060abb99e
       options: --user root
     steps:
       - name: Get Current branch name
@@ -55,6 +60,11 @@ jobs:
         id: install-prerequisites
         run: |
           cd ${{ steps.init.outputs.work_dir }}
+          # Install system packages needed by the workflow:
+          # git (for checkout steps), jq (for parsing PNC output),
+          # gettext (provides envsubst for credential substitution),
+          # curl (for downloading yq and bacon.jar)
+          microdnf install -y git jq gettext curl
           os="$(uname -s | tr '[:upper:]' '[:lower:]')"
           arch="$(uname -m | sed 's/x86_64/amd64/')"
           yq_version="v4.44.3"
@@ -64,8 +74,6 @@ jobs:
           chmod +x $yq_filename
           ln -s $yq_filename yq
           cp $yq_filename /usr/local/bin/yq
-          
-          microdnf install -y git
       - name: Checkout build config
         id: checkout-build-config
         run: |
@@ -104,6 +112,22 @@ jobs:
           PNC_CLI_BUILD_CONFIG_PATH=${checkout_dir}/konflux/configs/pnc_cli/config.yaml
           echo "PNC_CLI_BUILD_CONFIG_PATH=${PNC_CLI_BUILD_CONFIG_PATH}" >> $GITHUB_OUTPUT
 
+      - name: Download bacon.jar
+        id: download-bacon
+        # Download the PNC CLI (bacon) shaded jar from Maven Central.
+        # This replaces the bacon.jar that was previously baked into the
+        # now-deleted pnc-cli container image at /home/jboss/bacon.jar.
+        # Artifact coordinates: org.jboss.pnc.bacon:cli (shaded classifier)
+        # Project: https://github.com/project-ncl/bacon
+        run: |
+          BACON_VERSION="2.7.3"
+          BACON_JAR="/tmp/bacon.jar"
+          BACON_URL="https://repo1.maven.org/maven2/org/jboss/pnc/bacon/cli/${BACON_VERSION}/cli-${BACON_VERSION}-shaded.jar"
+          echo "-> Downloading bacon CLI v${BACON_VERSION} from Maven Central ..."
+          curl -sSfLo "${BACON_JAR}" "${BACON_URL}"
+          echo "-> Downloaded bacon.jar ($(stat -c%s "${BACON_JAR}") bytes)"
+          echo "BACON_JAR=${BACON_JAR}" >> $GITHUB_OUTPUT
+
       - name: Run PNC Build
         id: run-pnc-build
         run: |
@@ -128,7 +152,7 @@ jobs:
 
           echo -e "\nStarting the PNC build ..."
           PNC_CLI_OUTPUT_FILE="pnc-cli-run-output.json"
-          java -jar /home/jboss/bacon.jar pig run --mode=FORCE --downloadAttempts=3 ${work_dir} -p ${work_dir} --profile ${PNC_PROFILE} --jsonOutput > ${work_dir}/$PNC_CLI_OUTPUT_FILE
+          java -jar ${{ steps.download-bacon.outputs.BACON_JAR }} pig run --mode=FORCE --downloadAttempts=3 ${work_dir} -p ${work_dir} --profile ${PNC_PROFILE} --jsonOutput > ${work_dir}/$PNC_CLI_OUTPUT_FILE
 
           echo -e "\nFinished the PNC build!"
           echo -e "\n=== PNC build output ==="
