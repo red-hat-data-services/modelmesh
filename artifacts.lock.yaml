@@ -1,5 +1,5 @@
 metadata:
   version: "1.0"
 artifacts:
-  - download_url: https://indy.corp.redhat.com/api/content/maven/hosted/pnc-builds/com/ibm/watson/model-mesh/0.4.2.managedsvc-redhat-02269/model-mesh-0.4.2.managedsvc-redhat-02269.zip
-    checksum: sha256:32907856123fe59ae4982ce3e9270d251bfc886c2b956e191cb7c756044657ce
+  - download_url: https://indy.corp.redhat.com/api/content/maven/hosted/pnc-builds/com/ibm/watson/model-mesh/0.4.2.managedsvc-redhat-02270/model-mesh-0.4.2.managedsvc-redhat-02270.zip
+    checksum: sha256:2131c1727a33f3cd516bdf8326f61474ca54e7cae42b38177706c6f9208b72cb
