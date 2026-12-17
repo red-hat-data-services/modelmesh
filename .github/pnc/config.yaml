@@ -1,0 +1,43 @@
+# ##############################################################################
+#
+# Configuration file for bacon, the PNC CLI (https://github.com/project-ncl/bacon).
+# This is to be used using service accounts.
+#
+# ##############################################################################
+
+# ******************************************************************************
+# PNC details
+## ******************************************************************************
+profile:
+- name: "prod"
+  pnc:
+      url: "https://orch.pnc.engineering.redhat.com"
+      bifrostBaseurl: "http://bifrost.pnc.engineering.redhat.com"
+  da:
+      url: "https://da.pnc.engineering.redhat.com"
+  pig:
+      licenseServiceUrl: "http://eap-prod-pkb.usersys.redhat.com"
+      indyUrl: "https://indy.corp.redhat.com"
+      kojiHubUrl: "https://brewhub.engineering.redhat.com"
+  keycloak:
+      url: "https://auth.redhat.com"
+      realm: "EmployeeIDP"
+      username: "${SSO_SERVICE_ACCOUNT_NAME}"
+      clientSecret: "${SSO_SERVICE_ACCOUNT_CLIENT_SECRET}"
+
+- name: "stage"
+  pnc:
+      url: "https://orch-stage.pnc.engineering.redhat.com"
+      bifrostBaseurl: "http://bifrost-stage.pnc.engineering.redhat.com"
+  da:
+      url: "https://da-stage.pnc.engineering.redhat.com"
+  pig:
+      licenseServiceUrl: "http://eap-prod-pkb.usersys.redhat.com"
+      indyUrl: "https://indy.corp.stage.redhat.com"
+      kojiHubUrl: "https://brewhub.stage.engineering.redhat.com"
+  keycloak:
+      url: "https://auth.stage.redhat.com"
+      realm: "EmployeeIDP"
+      username: "${SSO_SERVICE_ACCOUNT_NAME}"
+      clientSecret: "${SSO_SERVICE_ACCOUNT_CLIENT_SECRET}"
+
