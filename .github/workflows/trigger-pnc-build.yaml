@@ -15,8 +15,6 @@ env:
   SSO_SERVICE_ACCOUNT_NAME: ${{ secrets.SSO_SERVICE_ACCOUNT_NAME }}
   SSO_SERVICE_ACCOUNT_CLIENT_SECRET: ${{ secrets.SSO_SERVICE_ACCOUNT_CLIENT_SECRET }}
   PNC_PROFILE: ${{ secrets.PNC_PROFILE }}
-  PNC_CLI_CONFIG_GIT_URL: https://gitlab.cee.redhat.com/project-ncl/utils.git
-  PNC_CLI_CONFIG_REVISION: master
 
 permissions:
   contents: write
@@ -40,6 +38,8 @@ jobs:
         id: get_branch
         shell: bash
         run: echo "branch=${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}" >> $GITHUB_OUTPUT
+      - name: Checkout repository
+        uses: actions/checkout@v4
       - name: Init
         id: init
         run: |
@@ -113,20 +113,11 @@ jobs:
 
       - name: Checkout PNC cli config
         id: checkout-pnc-cli-config
+        # This config was previously fetched via sparse git checkout from
+        # project-ncl/utils (konflux/configs/pnc_cli/config.yaml). It has been
+        # vendored locally after the PNC team removed the file from that repo.
         run: |
-          checkout_dir=${{ steps.init.outputs.work_dir }}/cli-config
-          mkdir -p $checkout_dir
-          cd $checkout_dir
-          git config --global http.sslVerify false
-          git config --global init.defaultBranch ${PNC_CLI_CONFIG_REVISION}
-          git init -q
-          git remote add origin ${PNC_CLI_CONFIG_GIT_URL}
-          git config core.sparseCheckout true
-          git config core.sparseCheckoutCone false
-          echo "konflux/configs/pnc_cli/config.yaml" >> .git/info/sparse-checkout
-          git fetch -q --depth=1 origin ${PNC_CLI_CONFIG_REVISION}
-          git checkout -q ${PNC_CLI_CONFIG_REVISION}
-          PNC_CLI_BUILD_CONFIG_PATH=${checkout_dir}/konflux/configs/pnc_cli/config.yaml
+          PNC_CLI_BUILD_CONFIG_PATH=$GITHUB_WORKSPACE/.github/pnc/config.yaml
           echo "PNC_CLI_BUILD_CONFIG_PATH=${PNC_CLI_BUILD_CONFIG_PATH}" >> $GITHUB_OUTPUT
 
       - name: Download bacon.jar
